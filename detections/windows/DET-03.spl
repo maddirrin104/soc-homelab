@@ -1,8 +1,7 @@
 index=windows (source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" OR source="WinEventLog:Microsoft-Windows-Sysmon/Operational") EventCode=1
-| eval process_image=lower(coalesce(Image,""))
-| eval command_line=lower(coalesce(CommandLine,""))
-| where match(process_image,"(^|[/\\\\])(powershell|pwsh)[.]exe$")
-    AND match(command_line,"(^|[[:space:]])[-/](encodedcommand|enc)([[:space:]]|:|$)")
-| eval detection_id="DET-03", detection_name="PowerShell Encoded Command Execution"
-| table _time host User Image CommandLine ParentImage ProcessGuid ParentProcessGuid detection_id detection_name
-| sort 0 - _time
+| eval process_image=lower(coalesce(Image,"")), command_line=coalesce(CommandLine,"")
+| where match(process_image,"(^|[/\\\\])(powershell|pwsh)[.]exe$") AND match(command_line,"(?i)(^|[[:space:]\"'])[-/](encodedcommand|enc|ec|e)[[:space:]:]+[A-Za-z0-9+/=]{4,}")
+| eval dest_host=host, user=User, first_seen=_time, last_seen=_time, event_count=1
+| eval detection_id="DET-03", detection_name="PowerShell Encoded Command Execution", severity="high", mitre_technique_id="T1059.001", mitre_technique_name="PowerShell"
+| table detection_id detection_name severity _time dest_host user Image CommandLine ParentImage ProcessGuid ParentProcessGuid event_count first_seen last_seen mitre_technique_id mitre_technique_name
+| sort 0 -_time

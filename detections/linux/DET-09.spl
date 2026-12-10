@@ -1,12 +1,13 @@
-index=* ("Failed password for" OR "Accepted password for" OR "Accepted publickey for")
-| rex field=_raw "(?i)(?<auth_result>Failed|Accepted) (?<auth_method>password|publickey) for (?:invalid user )?(?<account>[^[:space:]]+) from (?<src_ip>[0-9a-f:.]+) port (?<src_port>[0-9]+)"
+sshd ("Failed password for" OR "Accepted password for" OR "Accepted publickey for")
+| rex field=_raw "(?<auth_result>Failed|Accepted) (?<auth_method>password|publickey) for (?:invalid user )?(?<account>[^[:space:]]+) from (?<src_ip>[0-9A-Fa-f:.]+) port (?<src_port>[0-9]+)"
 | where isnotnull(auth_result) AND isnotnull(account) AND isnotnull(src_ip)
-| eval account=lower(account), auth_result=lower(auth_result), auth_method=lower(auth_method)
-| eval is_failure=if(auth_result="failed" AND auth_method="password",1,0)
-| sort 0 +_time
-| streamstats time_window=10m current=f sum(is_failure) AS failures_before_success BY host account src_ip
-| where auth_result="accepted" AND failures_before_success>=3
-| eval correlation_type=if(auth_method="password","password_success_after_failures","publickey_success_after_password_failures")
-| eval detection_id="DET-09", detection_name="Successful SSH Login After Failures"
-| table _time host account src_ip auth_method correlation_type failures_before_success detection_id detection_name
-| sort 0 - _time
+| eval user=account, dest_host=host, event_time=_time
+| eval is_failure=if(auth_result="Failed" AND auth_method="password",1,0), is_success=if(auth_result="Accepted",1,0)
+| sort 0 +_time +is_failure
+| streamstats time_window=10m current=f sum(is_failure) AS failures_before_success sum(is_success) AS successes_before min(eval(if(is_failure=1,event_time,null()))) AS first_seen BY dest_host src_ip user
+| where is_success=1 AND failures_before_success>=3 AND coalesce(successes_before,0)=0 AND first_seen<event_time
+| eval correlation_type=if(auth_method="password","password_success_after_password_failures","publickey_success_after_password_failures")
+| eval severity=if(auth_method="password","high","medium"), event_count=failures_before_success+1, last_seen=event_time
+| eval detection_id="DET-09", detection_name="Successful SSH Login After Failures", mitre_technique_id="T1110.001", mitre_technique_name="Password Guessing"
+| table detection_id detection_name severity _time src_ip dest_host user auth_method correlation_type failures_before_success event_count first_seen last_seen mitre_technique_id mitre_technique_name
+| sort 0 -_time

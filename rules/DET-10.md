@@ -1,45 +1,31 @@
-# DET-01
+# DET-10 — Potential Multi-Port Scan
 
-**Rule ID:** DET-01
+- **Status:** UNTESTED
+- **Version:** 1.1
+- **Last tested:** Never; no live Splunk evidence is stored.
+- **SPL:** [detections/network/DET-10.spl](../detections/network/DET-10.spl)
+- **Severity:** medium
+- **ATT&CK:** T1046 Network Service Discovery. Mapping describes possible behavior, not proven intent.
 
-**Title:** Multiple Failed Windows Logons
+## Objective and telemetry
 
-**Hypothesis:** Adversaries may attempt to brute force or spray credentials to gain unauthorized access to domain or local accounts. This activity will generate an unusually high volume of failed logon events (Event ID 4625) originating from a single source host within a 5-minute window.
+TCP pass/block/reject filterlog events; at least 10 distinct destination ports per source/destination in a fixed 5-minute bucket.
 
-**Data source:**
-| Name | Index | Sourcetype | Source |
-| --- | --- | --- | --- |
-| Windows Event Log Security `4625` | `windows` | `'XmlWinEventLog'` | `'XmlWinEventLog:Security'` |
+Required telemetry: OPNsense filterlog with confirmed parsed transport/IP/port/action/interface fields; source index unconfirmed.
 
+Required or candidate extracted fields: src_ip/src, dest_ip/dest, dest_port/dst_port/dport, protocol/proto, action/pf_action, interface/iface, _time. Candidate mappings require live verification.
 
-**SPL query:**
+## Validation plan
 
-```spl
-index=windows (source="XmlWinEventLog:Security" OR source="WinEventLog:Security") EventCode=4625
-| eval src_ip=coalesce(IpAddress, src, "unknown")
-| eval src_ip=if(src_ip="-", "unknown", src_ip)
-| eval dest_host=coalesce(Computer, host)
-| eval target_user=coalesce(TargetUserName, user)
-| where isnotnull(target_user) AND target_user!="-"
-| bin _time span=5m
-| stats
-    count AS failed_logons
-    dc(target_user) AS unique_accounts
-    values(target_user) AS targeted_users
-    values(Logon_Type) AS logon_types
-    BY _time, src_ip, dest_host
-| where failed_logons >= 5
-| sort - failed_logons
-```
+- **Positive:** S07: limited TCP port range across at least 10 logged destination ports.
+- **Negative:** Routine connection to one or two ports.
+- **Boundary and edge:** Bucket boundary; IPv6; NAT before/after firewall; UDP; duplicate packets; action/interface extraction mismatches.
+- **Expected output:** Source/destination IP, unique ports, packet count, actions, interfaces, first/last.
+- **Observed output:** None recorded. Evidence: none.
 
-**Threshold:** 5
+## Operations
 
-**MITRE ATT&CK mapping:** T1110.001, T1110.003
-
-| ID | Techniques | Tactics |
-| --- | --- | --- | 
-| T1110.001 | Password Guessing | Credential Access (TA006) |
-| T1110.003 | Password Spraying | Credential Access (TA006) | 
-
-**Evidence path:**
-
+- **Schedule and suppression proposal:** Every 5 minutes; look back one closed 5-minute bucket plus 1-minute ingestion lag; suppress by src_ip + dest_ip for 15 minutes.
+- **Known limitations:** Parser and exact field semantics must be verified on raw local events; blocked logs do not prove reachability. Fixed buckets can split a scan.
+- **Triage:** Inspect raw filterlog CSV, interface/direction/action/protocol, routing/NAT and destination-port list.
+- **Response:** Preserve the related raw events and timeline; escalate only after confirming the activity is unauthorized.

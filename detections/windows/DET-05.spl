@@ -1,14 +1,10 @@
 index=windows (source="XmlWinEventLog:Security" OR source="WinEventLog:Security") EventCode=4698
-| eval task_name=coalesce(TaskName,Task_Name,"unknown")
-| eval task_content=coalesce(TaskContent,"")
-| eval actor=coalesce(SubjectUserName,"unknown")
-| eval actor_domain=coalesce(SubjectDomainName,"unknown")
-| eval action_lc=lower(task_content)
-| eval classification=case(
-    match(action_lc,"(powershell|pwsh)[.]exe") AND match(action_lc,"[-/](encodedcommand|enc)([[:space:]]|<|:|$)"),"encoded_powershell_action",
-    match(action_lc,"(mshta|wscript|cscript|regsvr32|rundll32)[.]exe"),"script_interpreter_or_lolbin_action",
-    true(),"new_task_requires_review")
-| eval triage_priority=if(classification="new_task_requires_review","review","elevated_review")
-| eval detection_id="DET-05", detection_name="Suspicious Scheduled Task Creation"
-| table _time host actor_domain actor task_name classification triage_priority task_content detection_id detection_name
-| sort 0 - _time
+| eval task_name=coalesce(TaskName,Task_Name), task_content=coalesce(TaskContent,""), actor=SubjectUserName, actor_domain=SubjectDomainName
+| eval task_action=lower(task_content)
+| eval classification=case(match(task_action,"(?is)(powershell|pwsh)[.]exe.{0,512}[-/](encodedcommand|enc|ec|e)[[:space:]:]+[A-Za-z0-9+/=]{4,}"),"encoded_powershell_action",match(task_action,"(?i)(mshta|wscript|cscript|regsvr32|rundll32)[.]exe"),"script_interpreter_action")
+| where isnotnull(task_name) AND isnotnull(classification)
+| eval dest_host=coalesce(Computer,host), user=actor, first_seen=_time, last_seen=_time, event_count=1
+| eval severity=if(classification="encoded_powershell_action","high","medium")
+| eval detection_id="DET-05", detection_name="Suspicious Scheduled Task Creation", mitre_technique_id="T1053.005", mitre_technique_name="Scheduled Task"
+| table detection_id detection_name severity _time dest_host user actor actor_domain task_name classification task_content event_count first_seen last_seen mitre_technique_id mitre_technique_name
+| sort 0 -_time

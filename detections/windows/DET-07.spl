@@ -1,0 +1,9 @@
+index=windows (source="XmlWinEventLog:Security" OR source="WinEventLog:Security") EventCode=4732
+| eval group_sid=TargetSid
+| where group_sid="S-1-5-32-544"
+| eval group_name=TargetUserName, added_member_sid=MemberSid, added_member_name=MemberName
+| eval actor=SubjectUserName, actor_domain=SubjectDomainName
+| eval dest_host=coalesce(Computer,host), user=added_member_name, first_seen=_time, last_seen=_time, event_count=1
+| eval detection_id="DET-07", detection_name="User Added to Local Administrators", severity="high", mitre_technique_id="T1098.007", mitre_technique_name="Additional Local or Domain Groups"
+| table detection_id detection_name severity _time dest_host user actor actor_domain group_sid group_name added_member_sid added_member_name event_count first_seen last_seen mitre_technique_id mitre_technique_name
+| sort 0 -_time

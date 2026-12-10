@@ -1,16 +1,14 @@
 index=windows (source="XmlWinEventLog:Security" OR source="WinEventLog:Security") (EventCode=4624 OR EventCode=4625)
-| eval account=coalesce(TargetUserName, mvindex(Account_Name,1))
-| eval src_ip=coalesce(IpAddress, Source_Network_Address, src)
-| eval dest_host=host
-| eval logon_type=tostring(coalesce(LogonType, Logon_Type))
-| where isnotnull(account) AND account!="" AND account!="-"
-    AND isnotnull(src_ip) AND src_ip!="" AND src_ip!="-"
-    AND (logon_type="3" OR logon_type="10")
-| eval is_failure=if(EventCode=4625,1,0)
-| sort 0 +_time
-| streamstats time_window=10m current=f
-    sum(is_failure) AS failed_before_success
-    BY account src_ip dest_host logon_type
-| where EventCode=4624 AND failed_before_success>=3
-| table _time account src_ip dest_host logon_type failed_before_success
-| sort - _time
+| eval account=coalesce(TargetUserName,mvindex(Account_Name,1)), account_domain=coalesce(TargetDomainName,Account_Domain)
+| eval src_ip=coalesce(IpAddress,Source_Network_Address,src), dest_host=coalesce(Computer,host)
+| eval logon_type=tostring(coalesce(LogonType,Logon_Type))
+| where isnotnull(account) AND account!="" AND account!="-" AND isnotnull(src_ip) AND src_ip!="" AND src_ip!="-" AND lower(src_ip)!="unknown" AND isnotnull(dest_host) AND (logon_type="3" OR logon_type="10")
+| eval user=if(isnotnull(account_domain) AND account_domain!="" AND account_domain!="-",lower(account_domain)."\\".lower(account),lower(account)), event_time=_time
+| eval is_failure=if(EventCode=4625,1,0), is_success=if(EventCode=4624,1,0)
+| sort 0 +_time +is_failure
+| streamstats time_window=10m current=f sum(is_failure) AS failures_before_success sum(is_success) AS successes_before min(eval(if(is_failure=1,event_time,null()))) AS first_seen BY user src_ip dest_host logon_type
+| where is_success=1 AND failures_before_success>=3 AND coalesce(successes_before,0)=0 AND first_seen<event_time
+| eval event_count=failures_before_success+1, last_seen=event_time
+| eval detection_id="DET-02", detection_name="Successful Windows Logon After Failures", severity="high", mitre_technique_id="T1110.001", mitre_technique_name="Password Guessing"
+| table detection_id detection_name severity _time src_ip dest_host user logon_type failures_before_success event_count first_seen last_seen mitre_technique_id mitre_technique_name
+| sort 0 -_time

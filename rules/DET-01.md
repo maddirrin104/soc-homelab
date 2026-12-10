@@ -1,45 +1,31 @@
-# DET-01
+# DET-01 — Multiple Failed Windows Logons
 
-**Rule ID:** DET-01
+- **Status:** UNTESTED
+- **Version:** 1.1
+- **Last tested:** Never; no live Splunk evidence is stored.
+- **SPL:** [detections/windows/DET-01.spl](../detections/windows/DET-01.spl)
+- **Severity:** medium
+- **ATT&CK:** T1110.001 Password Guessing. Mapping describes possible behavior, not proven intent.
 
-**Title:** Multiple Failed Windows Logons
+## Objective and telemetry
 
-**Hypothesis:** Adversaries may attempt to brute force or spray credentials to gain unauthorized access to domain or local accounts. This activity will generate an unusually high volume of failed logon events (Event ID 4625) originating from a single source host within a 5-minute window.
+Third 4625 in rolling 5 minutes for normalized domain/user + source IP + event host. One result at threshold crossing.
 
-**Data source:**
-| Name | Index | Sourcetype | Source |
-| --- | --- | --- | --- |
-| Windows Event Log Security `4625` | `windows` | `'XmlWinEventLog'` | `'XmlWinEventLog:Security'` |
+Required telemetry: Windows Security 4625 on authenticating host; existing windows index candidate.
 
+Required or candidate extracted fields: TargetUserName, TargetDomainName, IpAddress, Computer/host, _time; fallbacks Account_Name, Account_Domain, Source_Network_Address, src. Candidate mappings require live verification.
 
-**SPL query:**
+## Validation plan
 
-```spl
-index=windows (source="XmlWinEventLog:Security" OR source="WinEventLog:Security") EventCode=4625
-| eval src_ip=coalesce(IpAddress, src, "unknown")
-| eval src_ip=if(src_ip="-", "unknown", src_ip)
-| eval dest_host=coalesce(Computer, host)
-| eval target_user=coalesce(TargetUserName, user)
-| where isnotnull(target_user) AND target_user!="-"
-| bin _time span=5m
-| stats
-    count AS failed_logons
-    dc(target_user) AS unique_accounts
-    values(target_user) AS targeted_users
-    values(Logon_Type) AS logon_types
-    BY _time, src_ip, dest_host
-| where failed_logons >= 5
-| sort - failed_logons
-```
+- **Positive:** S01: three failures for one account/source/target within 5 minutes.
+- **Negative:** Two failures; failures for different accounts or target hosts.
+- **Boundary and edge:** Exactly 5-minute spacing; mixed domain formats; missing domain/IP; ties and late events.
+- **Expected output:** The triggering event time; src_ip, dest_host, user, event_count=3, first_seen, last_seen, logon_types.
+- **Observed output:** None recorded. Evidence: none.
 
-**Threshold:** 5
+## Operations
 
-**MITRE ATT&CK mapping:** T1110.001, T1110.003
-
-| ID | Techniques | Tactics |
-| --- | --- | --- | 
-| T1110.001 | Password Guessing | Credential Access (TA006) |
-| T1110.003 | Password Spraying | Credential Access (TA006) | 
-
-**Evidence path:**
-
+- **Schedule and suppression proposal:** Every minute; look back 6 minutes; suppress by user + src_ip + dest_host for 5 minutes after first alert.
+- **Known limitations:** Domain missing can merge same-named accounts; a sprayed attack across accounts is outside this rule. NAT can merge sources.
+- **Triage:** Check status/substatus, logon type, target account, host, source IP and neighboring 4625/4624. Confirm whether the account is local or domain.
+- **Response:** Preserve the related raw events and timeline; escalate only after confirming the activity is unauthorized.
