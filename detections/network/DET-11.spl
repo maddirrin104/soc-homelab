@@ -1,4 +1,4 @@
-index=suricata_ids
+index=idps
 | spath
 | where event_type="alert"
 | eval signature_id=tonumber('alert.signature_id'), http_path='http.url'

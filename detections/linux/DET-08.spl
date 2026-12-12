@@ -1,4 +1,4 @@
-sshd "Failed password for"
+index=linux sshd "Failed password for"
 | rex field=_raw "Failed password for (?:invalid user )?(?<account>[^[:space:]]+) from (?<src_ip>[0-9A-Fa-f:.]+) port (?<src_port>[0-9]+)"
 | where isnotnull(account) AND isnotnull(src_ip)
 | eval user=account, dest_host=host, event_time=_time

@@ -1,4 +1,4 @@
-sshd ("Failed password for" OR "Accepted password for" OR "Accepted publickey for")
+index=linux sshd ("Failed password for" OR "Accepted password for" OR "Accepted publickey for")
 | rex field=_raw "(?<auth_result>Failed|Accepted) (?<auth_method>password|publickey) for (?:invalid user )?(?<account>[^[:space:]]+) from (?<src_ip>[0-9A-Fa-f:.]+) port (?<src_port>[0-9]+)"
 | where isnotnull(auth_result) AND isnotnull(account) AND isnotnull(src_ip)
 | eval user=account, dest_host=host, event_time=_time

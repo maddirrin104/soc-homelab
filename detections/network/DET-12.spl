@@ -1,4 +1,4 @@
-index=suricata_ids
+index=idps
 | spath
 | where event_type="http"
 | eval request_uri='http.url', http_method='http.http_method', http_status='http.status', http_host_header='http.hostname', http_user_agent='http.http_user_agent'

@@ -1,4 +1,4 @@
-filterlog
+index=firewall filterlog
 | eval src_ip=coalesce(src_ip,src), dest_ip=coalesce(dest_ip,dest), destination_port=tonumber(coalesce(dest_port,dst_port,dport))
 | eval firewall_action=lower(coalesce(action,pf_action)), firewall_interface=coalesce(interface,iface), transport=lower(coalesce(protocol,proto))
 | where isnotnull(src_ip) AND isnotnull(dest_ip) AND destination_port>=1 AND destination_port<=65535 AND transport="tcp" AND (firewall_action="pass" OR firewall_action="block" OR firewall_action="reject") AND isnotnull(firewall_interface)
