@@ -1,0 +1,7 @@
+index=idps
+| spath
+| where event_type="alert"
+| eval signature_id=tonumber('alert.signature_id'), signature_name='alert.signature', signature_revision='alert.rev', signature_severity='alert.severity'
+| eval alert_action='alert.action', verdict_action='verdict.action', raw_eve_timestamp=timestamp, ingest_delay_s=_indextime-_time
+| table _time _indextime ingest_delay_s raw_eve_timestamp host source sourcetype in_iface flow_id tx_id src_ip src_port dest_ip dest_port proto app_proto signature_id signature_name signature_revision signature_severity alert_action verdict_action http.url _raw
+| sort 0 +_time

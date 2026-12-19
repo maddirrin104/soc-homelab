@@ -1,0 +1,7 @@
+index=idps
+| spath
+| where event_type="alert" AND ((src_ip="<SENSOR_SOURCE_IP>" AND dest_ip="<SENSOR_DESTINATION_IP>" AND dest_port=tonumber("<SENSOR_DESTINATION_PORT>")) OR (src_ip="<SENSOR_DESTINATION_IP>" AND dest_ip="<SENSOR_SOURCE_IP>" AND src_port=tonumber("<SENSOR_DESTINATION_PORT>")))
+| eval signature_id=tonumber('alert.signature_id'), signature_name='alert.signature', signature_revision=coalesce(tostring('alert.rev'),"unknown"), alert_action='alert.action', verdict_action='verdict.action'
+| where isnotnull(signature_id)
+| stats count AS observed_alerts dc(flow_id) AS distinct_flow_ids values(src_ip) AS sources values(dest_ip) AS destinations values(signature_name) AS names values(app_proto) AS protocols values(alert_action) AS alert_actions values(verdict_action) AS verdict_actions earliest(_time) AS first_event latest(_time) AS last_event BY host signature_id signature_revision
+| sort 0 -observed_alerts

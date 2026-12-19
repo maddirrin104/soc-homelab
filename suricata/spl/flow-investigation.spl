@@ -1,0 +1,10 @@
+index=idps host="<OBSERVED_EVE_SENSOR_HOST>"
+| spath
+| where (src_ip="<SENSOR_SOURCE_IP>" AND dest_ip="<SENSOR_DESTINATION_IP>" AND dest_port=tonumber("<SENSOR_DESTINATION_PORT>")) OR (src_ip="<SENSOR_DESTINATION_IP>" AND dest_ip="<SENSOR_SOURCE_IP>" AND src_port=tonumber("<SENSOR_DESTINATION_PORT>"))
+| where event_type="alert" OR event_type="http" OR event_type="flow" OR event_type="smb"
+| eval signature_id=tonumber('alert.signature_id'), alert_action='alert.action', verdict_action='verdict.action'
+| eval request_uri='http.url', http_method='http.http_method', http_status='http.status', smb_command='smb.command'
+| eval flow_start='flow.start', flow_end='flow.end', flow_state='flow.state', flow_reason='flow.reason'
+| eval bytes_toserver='flow.bytes_toserver', bytes_toclient='flow.bytes_toclient', ingest_delay_s=_indextime-_time
+| sort 0 +_time
+| table _time _indextime ingest_delay_s timestamp host in_iface flow_id tx_id event_type src_ip src_port dest_ip dest_port app_proto signature_id alert_action verdict_action request_uri http_method http_status smb_command flow_start flow_end flow_state flow_reason bytes_toserver bytes_toclient

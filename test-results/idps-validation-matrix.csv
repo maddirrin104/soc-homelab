@@ -1,0 +1,6 @@
+scenario,case_type,baseline,ids_detection,ips_enforcement,endpoint_protection,signature_coverage,benign_traffic,outcome_status,observed_false_positives,benign_cases_observed,canary_bytes_received,observed_sid,observed_revision,ruleset_version,evidence,notes
+S09,synthetic,NOT_RUN,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,,,,,,,evidence/S09/test-log.md,Synthetic HTTP record delivery
+S10,synthetic,NOT_RUN,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,,,,,,,evidence/S10/test-log.md,Synthetic HTTP file delivery
+S11,synthetic,NOT_RUN,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,,,,,,,evidence/S11/test-log.md,Synthetic HTTP request receipt
+S12,synthetic,NOT_RUN,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,,,,,,,evidence/S12/test-log.md,Authorized SMB share marker
+S13,synthetic,NOT_RUN,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,UNTESTED,,,,,,,evidence/S13/test-log.md,Synthetic outbound HTTP transfer

@@ -1,0 +1,12 @@
+index=idps
+| spath
+| where (src_ip="<SENSOR_SOURCE_IP>" AND dest_ip="<SENSOR_DESTINATION_IP>" AND dest_port=tonumber("<SENSOR_DESTINATION_PORT>")) OR (src_ip="<SENSOR_DESTINATION_IP>" AND dest_ip="<SENSOR_SOURCE_IP>" AND src_port=tonumber("<SENSOR_DESTINATION_PORT>"))
+| eval run_phase=case(_time>=tonumber("<BASELINE_START_EPOCH>") AND _time<tonumber("<BASELINE_END_EPOCH>"),"baseline",
+    _time>=tonumber("<IDS_START_EPOCH>") AND _time<tonumber("<IDS_END_EPOCH>"),"ids",
+    _time>=tonumber("<IPS_START_EPOCH>") AND _time<tonumber("<IPS_END_EPOCH>"),"ips")
+| where isnotnull(run_phase)
+| eval signature_id=tonumber('alert.signature_id')
+| where (event_type="alert" AND signature_id=tonumber("<OBSERVED_SID>")) OR (event_type="http" AND 'http.url'="<EXACT_MARKER_URI>") OR event_type="flow"
+| eval alert_action='alert.action', verdict_action='verdict.action', signature_revision='alert.rev'
+| stats count AS eve_records count(eval(event_type="alert")) AS alerts count(eval(event_type="alert" AND alert_action="blocked")) AS sid_blocked_alerts count(eval(event_type="alert" AND verdict_action="drop")) AS drop_verdict_alerts count(eval(event_type="http")) AS marker_http_records count(eval(event_type="flow")) AS flow_records values(signature_revision) AS observed_revisions values(alert_action) AS alert_actions values(verdict_action) AS verdict_actions earliest(_time) AS first_event latest(_time) AS last_event BY run_phase
+| eval coverage_note="Rows describe observed EVE only; verify delivery and enforcement independently."

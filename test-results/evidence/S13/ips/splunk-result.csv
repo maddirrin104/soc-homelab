@@ -1,0 +1,1 @@
+event_time_utc,sensor,phase,src_ip,src_port,dest_ip,dest_port,sid,revision,alert_action,verdict_action,flow_id,search_job_id,evidence_ref

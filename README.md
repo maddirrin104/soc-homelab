@@ -1,6 +1,6 @@
 # SOC Homelab — Detection Engineering
 
-This repository tracks 12 Splunk detections for a controlled GOAD Minilab, Ubuntu DMZ, OPNsense and Suricata lab. The [seven-day project plan](../SOC_Homelab_7_Day_Project_Plan.md) is the authoritative scope and topology specification. Its locally available filename differs from the requested “(1)” copy; no separate “(1)” file was found.
+This repository tracks 12 Splunk detections for a controlled GOAD Minilab, Ubuntu DMZ, OPNsense and Suricata lab. The seven-day project plan is maintained outside this repository; the topology below and the [scenario index](scenarios/README.md) describe the lab and validation scope.
 
 **Current state:** SPL and rule metadata have been audited and revised. All 12 rules are **UNTESTED** because no live Splunk search output or sanitized event evidence is in this repository. Ingestion and topology are described in the plan, but current index, sourcetype, field extraction, clock and routing state require verification before validation.
 
@@ -37,7 +37,17 @@ Addresses come from the supplied model and plan, not current live verification. 
 | [DET-11](rules/DET-11.md) | Suricata HTTP Probe IDS Alert | EVE alert | S08 | informational synthetic check | UNTESTED |
 | [DET-12](rules/DET-12.md) | Suspicious HTTP Path Probing | EVE http | S08 | medium | UNTESTED |
 
-Scenario labels S01–S08 follow the plan. The empty ATK-01–ATK-08 files in scenarios/ are placeholders and do not document completed simulations. Report scope follows the plan: IR-01 S01–S02, IR-02 S03–S04, IR-03 S05, IR-04 S06–S08. None of the empty incident report files is evidence of an investigation.
+The [scenario index](scenarios/README.md) contains the S01–S08 manual procedures for the 12 rules. Report scope: IR-01 S01–S02, IR-02 S03–S04, IR-03 S05 and IR-04 S06–S08. Playbooks and report placeholders do not document completed simulations.
+
+## Advanced IDS/IPS scope
+
+| State | Capability |
+|---|---|
+| Implemented in the repository | Twelve existing SPL detections, S01–S08 playbooks, plus S09–S13 playbooks, proposed Suricata marker rules, manual SPL and evidence/incident templates. |
+| Planned operational validation | Compare baseline, passive IDS and selected inline Drop using HTTP/SMB and outbound synthetic canaries; optionally evaluate vendor signatures on authorized existing captures offline. |
+| Validated operational capability | None established by repository evidence. No tested detection, enforcement or prevention outcome is claimed. |
+
+See the [Suricata guide](suricata/README.md), [S09–S13 execution order](scenarios/README.md#advanced-idsips-sequence), [readiness gates](docs/idps-readiness.md) and [evaluation matrix](test-results/idps-validation-matrix.csv). IR-05 covers S09–S11 and IR-06 covers S12–S13; both are unrun templates. The advanced SPL is investigation-only and does not modify the deployed alerts.
 
 ## Audit and validation records
 

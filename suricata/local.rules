@@ -1,0 +1,7 @@
+# Proposed lab-only controls. Confirm free SIDs, parser support and observed tuple before import.
+# These are benign transport markers, not SQLi, traversal, RCE, SMB exploit or malware signatures.
+alert http 192.168.1.103 any -> 10.10.10.2 18080 (msg:"SOCLAB S09 synthetic record delivery"; flow:established,to_server; http.uri; content:"/SOCLAB-S09"; startswith; endswith; sid:1000909; rev:1;)
+alert http 192.168.1.103 any -> 10.10.10.2 18080 (msg:"SOCLAB S10 synthetic file delivery"; flow:established,to_server; http.uri; content:"/SOCLAB-S10"; startswith; endswith; sid:1000910; rev:1;)
+alert http 192.168.1.103 any -> 10.10.10.2 18080 (msg:"SOCLAB S11 synthetic request receipt"; flow:established,to_server; http.uri; content:"/SOCLAB-S11"; startswith; endswith; sid:1000911; rev:1;)
+alert smb 192.168.1.103 any -> 10.10.20.3 445 (msg:"SOCLAB S12 synthetic SMB share access"; flow:established,to_server; smb.share; content:"SOCLAB_S12_CHECK"; nocase; endswith; sid:1000912; rev:1;)
+alert http 10.10.20.3 any -> 192.168.1.103 18081 (msg:"SOCLAB S13 synthetic outbound HTTP"; flow:established,to_server; http.uri; content:"/SOCLAB-S13"; startswith; endswith; sid:1000913; rev:1;)
