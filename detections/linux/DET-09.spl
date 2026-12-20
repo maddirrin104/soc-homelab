@@ -4,8 +4,8 @@ index=linux sshd ("Failed password for" OR "Accepted password for" OR "Accepted 
 | eval user=account, dest_host=host, event_time=_time
 | eval is_failure=if(auth_result="Failed" AND auth_method="password",1,0), is_success=if(auth_result="Accepted",1,0)
 | sort 0 +_time +is_failure
-| streamstats time_window=10m current=f sum(is_failure) AS failures_before_success sum(is_success) AS successes_before min(eval(if(is_failure=1,event_time,null()))) AS first_seen BY dest_host src_ip user
-| where is_success=1 AND failures_before_success>=3 AND coalesce(successes_before,0)=0 AND first_seen<event_time
+| streamstats time_window=10m current=t sum(is_failure) AS failures_before_success sum(is_success) AS successes_in_window min(eval(if(is_failure=1,event_time,null()))) AS first_seen BY dest_host src_ip user
+| where is_success=1 AND failures_before_success>=3 AND successes_in_window=1 AND first_seen<event_time
 | eval correlation_type=if(auth_method="password","password_success_after_password_failures","publickey_success_after_password_failures")
 | eval severity=if(auth_method="password","high","medium"), event_count=failures_before_success+1, last_seen=event_time
 | eval detection_id="DET-09", detection_name="Successful SSH Login After Failures", mitre_technique_id="T1110.001", mitre_technique_name="Password Guessing"
