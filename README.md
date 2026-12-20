@@ -2,7 +2,7 @@
 
 This repository tracks 12 Splunk detections for a controlled GOAD Minilab, Ubuntu DMZ, OPNsense and Suricata lab. The seven-day project plan is maintained outside this repository; the topology below and the [scenario index](scenarios/README.md) describe the lab and validation scope.
 
-**Current state:** SPL and rule metadata have been audited and revised. All 12 rules are **UNTESTED** because no live Splunk search output or sanitized event evidence is in this repository. Ingestion and topology are described in the plan, but current index, sourcetype, field extraction, clock and routing state require verification before validation.
+**Current state:** The [evidence index](test-results/evidence/README.md) documents 23 retained Splunk trigger entries across all 12 detections and sanitized WS01 Security events. The [validation matrix](docs/validation-results.md) records **PASS** for DET-02 within WS01 scope, **BLOCKED** for DET-09 live SSH validation, and **UNTESTED** for the other ten rules' full validation.
 
 ## Lab topology
 
@@ -22,22 +22,22 @@ Addresses come from the supplied model and plan, not current live verification. 
 
 ## Detection coverage
 
-| ID | Rule | Primary telemetry | Scenario | Severity proposal | Status |
+| ID | Rule | Primary telemetry | Scenario | Severity proposal | Alert coverage |
 |---|---|---|---|---|---|
-| [DET-01](rules/DET-01.md) | Multiple Failed Windows Logons | Security 4625 | S01 | medium | UNTESTED |
-| [DET-02](rules/DET-02.md) | Successful Windows Logon After Failures | Security 4624/4625 | S02 | high | UNTESTED |
-| [DET-03](rules/DET-03.md) | PowerShell Encoded Command Execution | Sysmon 1 | S03 | high | UNTESTED |
-| [DET-04](rules/DET-04.md) | PowerShell Spawning Command Shell | Sysmon 1 | S03 | medium | UNTESTED |
-| [DET-05](rules/DET-05.md) | Suspicious Scheduled Task Creation | Security 4698 | S04 | medium/high by action | UNTESTED |
-| [DET-06](rules/DET-06.md) | New Local User Account Created | Security 4720 | S05 | medium | UNTESTED |
-| [DET-07](rules/DET-07.md) | User Added to Local Administrators | Security 4732 | S05 | high | UNTESTED |
-| [DET-08](rules/DET-08.md) | Multiple Failed SSH Logins | Ubuntu sshd | S06 | medium | UNTESTED |
-| [DET-09](rules/DET-09.md) | Successful SSH Login After Failures | Ubuntu sshd | S06 | high password / medium public key | UNTESTED |
-| [DET-10](rules/DET-10.md) | Potential Multi-Port Scan | OPNsense filterlog | S07 | medium | UNTESTED |
-| [DET-11](rules/DET-11.md) | Suricata HTTP Probe IDS Alert | EVE alert | S08 | informational synthetic check | UNTESTED |
-| [DET-12](rules/DET-12.md) | Suspicious HTTP Path Probing | EVE http | S08 | medium | UNTESTED |
+| [DET-01](rules/DET-01.md) | Multiple Failed Windows Logons | Security 4625 | S01 | medium | [**PASS**](test-results/evidence/IR-01/alerts.md#ev-ir01-01) |
+| [DET-02](rules/DET-02.md) | Successful Windows Logon After Failures | Security 4624/4625 | S02 | high | [**PASS**](test-results/evidence/IR-01/alerts.md#ev-ir01-02) |
+| [DET-03](rules/DET-03.md) | PowerShell Encoded Command Execution | Sysmon 1 | S03 | high | [**PASS**](test-results/evidence/IR-02/alerts.md#ev-ir02-01) |
+| [DET-04](rules/DET-04.md) | PowerShell Spawning Command Shell | Sysmon 1 | S03 | medium | [**PASS**](test-results/evidence/IR-02/alerts.md#ev-ir02-02) |
+| [DET-05](rules/DET-05.md) | Suspicious Scheduled Task Creation | Security 4698 | S04 | medium/high by action | [**PASS**](test-results/evidence/IR-02/alerts.md#ev-ir02-05) |
+| [DET-06](rules/DET-06.md) | New Local User Account Created | Security 4720 | S05 | medium | [**PASS**](test-results/evidence/IR-03/alerts.md#ev-ir03-01) |
+| [DET-07](rules/DET-07.md) | User Added to Local Administrators | Security 4732 | S05 | high | [**PASS**](test-results/evidence/IR-03/alerts.md#ev-ir03-02) |
+| [DET-08](rules/DET-08.md) | Multiple Failed SSH Logins | Ubuntu sshd | S06 | medium | [**PASS**](test-results/evidence/IR-04/alerts.md#ev-ir04-01) |
+| [DET-09](rules/DET-09.md) | Successful SSH Login After Failures | Ubuntu sshd | S06 | high password / medium public key | [**PASS**](test-results/evidence/IR-04/alerts.md#ev-ir04-02) |
+| [DET-10](rules/DET-10.md) | Potential Multi-Port Scan | OPNsense filterlog | S07 | medium | [**PASS**](test-results/evidence/IR-04/alerts.md#ev-ir04-07) |
+| [DET-11](rules/DET-11.md) | Suricata HTTP Probe IDS Alert | EVE alert | S08 | informational synthetic check | [**PASS**](test-results/evidence/IR-04/alerts.md#ev-ir04-10) |
+| [DET-12](rules/DET-12.md) | Suspicious HTTP Path Probing | EVE http | S08 | medium | [**PASS**](test-results/evidence/IR-04/alerts.md#ev-ir04-12) |
 
-The [scenario index](scenarios/README.md) contains the S01–S08 manual procedures for the 12 rules. Report scope: IR-01 S01–S02, IR-02 S03–S04, IR-03 S05 and IR-04 S06–S08. Playbooks and report placeholders do not document completed simulations.
+**PASS** means at least one original Splunk alert was retained for that detection. Each status links to an example alert record. This is not a full validation result; see the [validation matrix](docs/validation-results.md) for replay coverage and evidence gaps. The [scenario index](scenarios/README.md) contains the S01–S08 manual procedures.
 
 ## Advanced IDS/IPS scope
 
@@ -57,7 +57,7 @@ See the [Suricata guide](suricata/README.md), [S09–S13 execution order](scenar
 - [Limitations](docs/limitations.md) and [audit findings](docs/detection-audit.md): dependencies and residual risk.
 - Individual rules/DET-XX.md pages: positive, negative, boundary and triage instructions.
 
-Saved searches and suppression settings in rule metadata are **proposals**, not deployed configuration. The empty splunk/savedsearches.conf does not establish alert execution. A PASS requires the raw event, search result, test window and sanitized evidence. No attack simulation, commit, push or live Splunk validation was performed by this audit.
+Saved searches and suppression settings in rule metadata are **proposals**, not deployed configuration. The empty splunk/savedsearches.conf does not establish alert execution; see the [evidence index](test-results/evidence/README.md) for the retained Splunk records. A full-validation PASS requires source-event evidence, matching SPL output, a recorded test window, and negative and boundary review.
 
 ## Next workflow
 
